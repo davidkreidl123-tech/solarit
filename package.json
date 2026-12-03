@@ -2,7 +2,7 @@
   "name": "solarit",
   "productName": "Solarit",
   "version": "1.0.0",
-  "description": "Solarit – Word-Dokumente lesen und bearbeiten, mit Autosave und Sonnen-Theme",
+  "description": "Solarit â€“ Word-Dokumente lesen und bearbeiten, mit Autosave und Sonnen-Theme",
   "main": "main.js",
   "author": "davidkreidl123-tech",
   "license": "MIT",
@@ -32,7 +32,7 @@
   "build": {
     "appId": "io.github.davidkreidl123tech.solarit",
     "productName": "Solarit",
-    "copyright": "Copyright © 2026 davidkreidl123-tech",
+    "copyright": "Copyright Â© 2026 davidkreidl123-tech",
     "asar": false,
     "directories": {
       "output": "dist-eb"
