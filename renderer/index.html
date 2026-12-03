@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'self' data: blob:">
+  <title>Solarit</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Himmel mit Sonne -->
+  <div class="sky" aria-hidden="true">
+    <div class="sun-glow"></div>
+    <div class="rays"></div>
+    <div class="sun-disc"></div>
+    <div class="haze"></div>
+  </div>
+
+  <header class="titlebar">
+    <div class="brand">
+      <img src="../assets/logo.svg" alt="" class="brand-logo">
+      <span class="wordmark">SOLARIT</span>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="sync" id="sync" data-state="idle" title="Autosave-Status">
+      <span class="sync-sun"></span>
+      <span class="sync-text" id="syncText">Bereit</span>
+    </div>
+  </header>
+
+  <!-- Menüband -->
+  <nav class="ribbon" id="ribbon">
+    <div class="grp">
+      <button class="rb" data-cmd="open" data-tip="Öffnen  Strg+O"></button>
+      <button class="rb" data-cmd="newDoc" data-tip="Neues Dokument  Strg+N"></button>
+      <button class="rb" data-cmd="save" data-tip="Jetzt speichern  Strg+S"></button>
+      <button class="rb" data-cmd="saveAs" data-tip="Speichern unter…  Strg+Umschalt+S"></button>
+    </div>
+    <div class="sep needs-doc"></div>
+    <div class="grp needs-doc">
+      <button class="rb" data-cmd="undo" data-tip="Rückgängig  Strg+Z"></button>
+      <button class="rb" data-cmd="redo" data-tip="Wiederholen  Strg+Y"></button>
+    </div>
+    <div class="sep needs-doc"></div>
+    <div class="grp needs-doc edit-only">
+      <select class="style-select" id="styleSelect" data-tip="Formatvorlage">
+        <option value="">Standard</option>
+        <option value="Title">Titel</option>
+        <option value="heading 1">Überschrift 1</option>
+        <option value="heading 2">Überschrift 2</option>
+        <option value="heading 3">Überschrift 3</option>
+      </select>
+      <button class="rb" data-cmd="sizeDown" data-tip="Schrift kleiner  Strg+<"></button>
+      <input class="size-input" id="sizeInput" value="11" data-tip="Schriftgröße (pt)" spellcheck="false">
+      <button class="rb" data-cmd="sizeUp" data-tip="Schrift größer  Strg+>"></button>
+    </div>
+    <div class="sep needs-doc edit-only"></div>
+    <div class="grp needs-doc edit-only">
+      <button class="rb fmt" data-cmd="bold" data-tip="Fett  Strg+B"></button>
+      <button class="rb fmt" data-cmd="italic" data-tip="Kursiv  Strg+I"></button>
+      <button class="rb fmt" data-cmd="underline" data-tip="Unterstrichen  Strg+U"></button>
+      <button class="rb fmt" data-cmd="strike" data-tip="Durchgestrichen"></button>
+      <button class="rb swatch-btn" data-cmd="color" data-tip="Schriftfarbe" data-badge="1" id="colorBtn"></button>
+      <button class="rb swatch-btn" data-cmd="marker" data-tip="Textmarker" data-badge="1" id="markerBtn"></button>
+    </div>
+    <div class="sep needs-doc edit-only"></div>
+    <div class="grp needs-doc edit-only">
+      <button class="rb al" data-cmd="alignLeft" data-tip="Linksbündig  Strg+L"></button>
+      <button class="rb al" data-cmd="alignCenter" data-tip="Zentriert  Strg+E"></button>
+      <button class="rb al" data-cmd="alignRight" data-tip="Rechtsbündig  Strg+R"></button>
+      <button class="rb al" data-cmd="alignJustify" data-tip="Blocksatz  Strg+J"></button>
+    </div>
+    <div class="sep needs-doc"></div>
+    <div class="grp needs-doc zoomgrp">
+      <button class="rb" data-cmd="zoomOut" data-tip="Verkleinern  Strg −"></button>
+      <button class="zoom-label" id="zoomLabel" data-cmd="zoomReset" data-tip="100 %">100%</button>
+      <button class="rb" data-cmd="zoomIn" data-tip="Vergrößern  Strg +"></button>
+    </div>
+    <div class="sep needs-doc"></div>
+    <div class="grp needs-doc">
+      <button class="rb" data-cmd="search" data-tip="Suchen  Strg+F"></button>
+      <button class="rb toggle" data-cmd="outline" data-tip="Gliederung"></button>
+      <button class="rb toggle" data-cmd="read" data-tip="Lesemodus (Schreibschutz)"></button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="rb needs-doc" data-cmd="more" id="moreBtn" data-tip="Weitere Funktionen"></button>
+      <button class="rb" data-cmd="theme" id="themeBtn" data-tip="Design: Sonne im All / Morgensonne"></button>
+      <button class="rb" data-cmd="settings" data-tip="Einstellungen"></button>
+    </div>
+  </nav>
+
+  <div class="palette" id="palette" hidden></div>
+
+  <div class="searchbar card" id="searchbar" hidden>
+    <span class="ico" data-icon="search"></span>
+    <input id="searchInput" placeholder="Im Dokument suchen…" spellcheck="false">
+    <span class="search-count" id="searchCount"></span>
+    <button class="sb" data-cmd="searchPrev" data-tip="Vorheriger  Umschalt+Enter"></button>
+    <button class="sb" data-cmd="searchNext" data-tip="Nächster  Enter"></button>
+    <button class="sb" data-cmd="searchClose" data-tip="Schließen  Esc"></button>
+  </div>
+
+  <main class="stage">
+    <aside class="outline card" id="outline" hidden>
+      <div class="side-head">Gliederung</div>
+      <div class="outline-list" id="outlineList"></div>
+    </aside>
+    <section class="viewer" id="viewer"></section>
+
+    <section class="welcome" id="welcome">
+      <div class="hero">
+        <img src="../assets/logo.svg" alt="Solarit-Logo" class="hero-logo">
+        <h1 class="hero-title">SOLARIT</h1>
+        <p class="hero-sub">Word-Dokumente lesen und schreiben – jede Änderung automatisch gesichert.</p>
+        <div class="hero-actions">
+          <button class="cta" data-cmd="open"><span class="cta-label">Dokument öffnen</span><kbd>Strg O</kbd></button>
+          <button class="pill-btn ghost big" data-cmd="newDoc">Neues Dokument</button>
+        </div>
+        <p class="hero-hint">oder eine .docx-Datei ins Fenster ziehen</p>
+      </div>
+      <div class="recent" id="recent" hidden>
+        <div class="recent-head">Zuletzt geöffnet</div>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar" id="statusbar">
+    <span id="stPages"></span><span id="stWords"></span><span id="stChars"></span>
+    <span class="st-spacer"></span>
+    <span id="stMode"></span>
+  </footer>
+
+  <!-- Einstellungen -->
+  <div class="modal-backdrop" id="settings" hidden>
+    <div class="modal card">
+      <div class="modal-head">
+        <img src="../assets/logo.svg" alt="" class="modal-logo">
+        <div><div class="modal-title">Einstellungen</div><div class="muted" id="versionLabel">Solarit</div></div>
+        <button class="sb" data-cmd="settingsClose" data-tip="Schließen"></button>
+      </div>
+      <div class="row" style="cursor:default">
+        <div style="min-width:0"><div class="row-title">Fester Speicherort</div>
+          <div class="muted save-dir" id="saveDirLabel">Nicht festgelegt – neue Dokumente fragen beim ersten Speichern</div></div>
+        <div class="row-btns">
+          <button class="pill-btn ghost" data-cmd="chooseSaveDir">Ordner wählen…</button>
+          <button class="sb" data-cmd="clearSaveDir" id="clearSaveDir" data-tip="Speicherort zurücksetzen" hidden></button>
+        </div>
+      </div>
+      <label class="row"><div><div class="row-title">Autosave</div><div class="muted">Änderungen automatisch in die Word-Datei schreiben</div></div><span class="switch"><input type="checkbox" id="optAutosave"><i></i></span></label>
+      <label class="row"><div><div class="row-title">Verzögerung <b id="optDelayLabel"></b></div><div class="muted">Speichern nach der letzten Änderung</div></div><input type="range" id="optDelay" min="0.5" max="10" step="0.5"></label>
+      <label class="row"><div><div class="row-title">Sicherungskopie</div><div class="muted">Original vor der ersten Änderung sichern</div></div><span class="switch"><input type="checkbox" id="optBackup"><i></i></span></label>
+      <label class="row"><div><div class="row-title">Rechtschreibprüfung</div><div class="muted">Rote Wellenlinien unter Tippfehlern</div></div><span class="switch"><input type="checkbox" id="optSpell"><i></i></span></label>
+      <label class="row"><div><div class="row-title">Sonnenstrahlen animieren</div><div class="muted">Langsam drehender Strahlenkranz auf dem Startbildschirm</div></div><span class="switch"><input type="checkbox" id="optAnim"><i></i></span></label>
+      <div class="row" style="cursor:default">
+        <div><div class="row-title">Updates</div><div class="muted" id="updateState">Prüft automatisch beim Start</div></div>
+        <button class="pill-btn ghost" data-cmd="updateCheck" id="updateCheckBtn">Nach Updates suchen</button>
+      </div>
+      <div class="modal-foot">
+        <button class="pill-btn ghost" data-cmd="openBackups">Backup-Ordner öffnen</button>
+        <button class="pill-btn" data-cmd="settingsClose">Fertig</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update-Karte -->
+  <div class="update-card card" id="updateCard" hidden>
+    <div class="update-head">
+      <img src="../assets/logo.svg" alt="" class="update-logo">
+      <div><div class="update-title" id="updateTitle">Update verfügbar</div><div class="muted" id="updateSub"></div></div>
+      <button class="sb" data-cmd="updateDismiss" data-tip="Später"></button>
+    </div>
+    <div class="update-notes" id="updateNotes"></div>
+    <div class="update-bar" id="updateBar" hidden><i id="updateFill"></i></div>
+    <div class="update-foot">
+      <button class="pill-btn ghost" data-cmd="updateNotesLink">Was ist neu?</button>
+      <button class="pill-btn" id="updateBtn" data-cmd="updateGo">Jetzt aktualisieren</button>
+    </div>
+  </div>
+
+  <div class="drop-overlay" id="drop" hidden><div class="drop-sun"><img src="../assets/logo.svg" alt=""><span>Loslassen zum Öffnen</span></div></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="../node_modules/jszip/dist/jszip.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

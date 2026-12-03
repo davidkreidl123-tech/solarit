@@ -1,0 +1,90 @@
+{
+  "name": "solarit",
+  "productName": "Solarit",
+  "version": "1.0.0",
+  "description": "Solarit – Word-Dokumente lesen und bearbeiten, mit Autosave und Sonnen-Theme",
+  "main": "main.js",
+  "author": "davidkreidl123-tech",
+  "license": "MIT",
+  "solarit": {
+    "repo": "davidkreidl123-tech/solarit"
+  },
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/build-icon.js",
+    "build": "powershell -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "install-app": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --arm64 --x64 --publish never",
+    "dist:linux": "electron-builder --linux --x64 --publish never"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "png-to-ico": "^2.1.8",
+    "rcedit": "^3.1.0",
+    "sharp": "^0.33.5"
+  },
+  "repository": "https://github.com/davidkreidl123-tech/solarit",
+  "build": {
+    "appId": "io.github.davidkreidl123tech.solarit",
+    "productName": "Solarit",
+    "copyright": "Copyright © 2026 davidkreidl123-tech",
+    "asar": false,
+    "directories": {
+      "output": "dist-eb"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "package.json",
+      "renderer/**",
+      "assets/**",
+      "!assets/icon.ico",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/*.md"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "docx",
+        "name": "Word-Dokument",
+        "role": "Editor",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Solarit-Setup-${version}.exe",
+      "shortcutName": "Solarit",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dir",
+      "icon": "assets/icon-1024.png",
+      "category": "public.app-category.productivity",
+      "identity": null
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon-1024.png",
+      "category": "Office",
+      "synopsis": "Word-Dokumente bearbeiten mit Autosave",
+      "artifactName": "Solarit-linux-x86_64-v${version}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('solarit', {
+  platform: process.platform,
+  getPendingFile: () => ipcRenderer.invoke('get-pending-file'),
+  openDialog: () => ipcRenderer.invoke('open-dialog'),
+  saveDialog: (p, kind, dir) => ipcRenderer.invoke('save-dialog', p, kind, dir),
+  chooseFolder: (current) => ipcRenderer.invoke('choose-folder', current),
+  dirOk: (dir) => ipcRenderer.invoke('dir-ok', dir),
+  uniquePath: (dir, name) => ipcRenderer.invoke('unique-path', dir, name),
+  readFile: (p) => ipcRenderer.invoke('read-file', p),
+  writeFile: (p, data) => ipcRenderer.invoke('write-file', p, data),
+  backupFile: (p) => ipcRenderer.invoke('backup-file', p),
+  rescueFile: (p, data) => ipcRenderer.invoke('rescue-file', p, data),
+  loadSettings: () => ipcRenderer.invoke('load-settings'),
+  saveSettings: (s) => ipcRenderer.invoke('save-settings', s),
+  exists: (p) => ipcRenderer.invoke('exists', p),
+  openBackups: () => ipcRenderer.invoke('open-backups'),
+  setTitle: (t) => ipcRenderer.invoke('set-title', t),
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  printHtml: (html) => ipcRenderer.invoke('print-html', html),
+  pdfHtml: (html, target, page) => ipcRenderer.invoke('pdf-html', html, target, page),
+  openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  onOpenPath: (cb) => ipcRenderer.on('open-path', (_e, p) => cb(p)),
+  onBeforeClose: (cb) => ipcRenderer.on('before-close', () => cb()),
+  closeOk: () => ipcRenderer.send('close-ok'),
+  appInfo: () => ipcRenderer.invoke('app-info'),
+  checkUpdate: () => ipcRenderer.invoke('update-check'),
+  downloadUpdate: () => ipcRenderer.invoke('update-download'),
+  installUpdate: () => ipcRenderer.invoke('update-install'),
+  onUpdateStatus: (cb) => ipcRenderer.on('update-status', (_e, s) => cb(s)),
+  testKeys: (steps) => ipcRenderer.invoke('test-keys', steps), // wirkt nur im Testmodus
+});

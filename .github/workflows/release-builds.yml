@@ -1,0 +1,140 @@
+# Baut den Windows-Installer, macOS (Apple Silicon + Intel) und Linux (AppImage), testet die gebauten
+# Apps und hängt die Pakete an das GitHub-Release. Das Windows-ZIP (für den Updater) lädt release.ps1 hoch.
+name: Release-Builds
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag, z. B. v1.2.0'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Installer bauen
+        run: npm run dist:win
+      - name: Installer testen (still installieren, dann starten)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist-eb\Solarit-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList '/S' -PassThru
+          $p.WaitForExit(300000) | Out-Null
+          # runAfterFinish startet Solarit nach der Installation – für den Test beenden
+          Start-Sleep 5
+          Get-Process Solarit -ErrorAction SilentlyContinue | Stop-Process -Force
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Solarit.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Solarit.exe nach der Installation nicht gefunden' }
+          "installiert: $($exe.FullName)"
+          $tests = ($env:GITHUB_WORKSPACE -replace '\\', '/') + '/tests'
+          (Get-Content tests/smoke-eval.js -Raw).Replace('__TESTS__', $tests) | Set-Content -Encoding utf8 "$env:RUNNER_TEMP\eval.js"
+          $env:SOLARIT_SCREENSHOT = "$env:RUNNER_TEMP\solarit-win.png"; $env:SOLARIT_PROFILE = "$env:RUNNER_TEMP\profile"
+          $env:SOLARIT_EVAL_FILE = "$env:RUNNER_TEMP\eval.js"; $env:SOLARIT_DELAY = '2500'; $env:SOLARIT_WAIT = '2500'
+          $g = Start-Process $exe.FullName -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\smoke.log" -RedirectStandardError "$env:RUNNER_TEMP\smoke-err.log"
+          $g.WaitForExit(240000) | Out-Null
+          Get-Content "$env:RUNNER_TEMP\smoke.log" | Select-String 'SMOKE'
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\smoke.log" -Pattern 'SMOKE RESULT pass' -Quiet)) { throw 'Rauchtest fehlgeschlagen' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-windows
+          path: ${{ runner.temp }}/solarit-win.png
+          if-no-files-found: ignore
+      - name: An Release anhängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release upload "$env:TAG" (Get-ChildItem dist-eb\Solarit-Setup-*.exe).FullName --clobber
+
+  mac:
+    runs-on: macos-latest # Apple Silicon; baut arm64 und x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bauen (arm64 + x64)
+        run: npm run dist:mac
+      - name: Ad-hoc signieren und zippen
+        run: |
+          VER="${TAG#v}"
+          for ARCH in arm64 x64; do
+            DIR="dist-eb/mac-$ARCH"; [ "$ARCH" = x64 ] && DIR="dist-eb/mac"
+            APP="$DIR/Solarit.app"
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict "$APP"
+            ditto -c -k --sequesterRsrc --keepParent "$APP" "dist-eb/Solarit-mac-$ARCH-v$VER.zip"
+          done
+          ls -la dist-eb
+      - name: Rauchtest (Apple Silicon)
+        run: |
+          sed "s#__TESTS__#$GITHUB_WORKSPACE/tests#g" tests/smoke-eval.js > "$RUNNER_TEMP/eval.js"
+          export SOLARIT_SCREENSHOT="$RUNNER_TEMP/solarit-mac.png" SOLARIT_PROFILE="$RUNNER_TEMP/profile" \
+                 SOLARIT_EVAL_FILE="$RUNNER_TEMP/eval.js" SOLARIT_DELAY=2500 SOLARIT_WAIT=2500
+          "dist-eb/mac-arm64/Solarit.app/Contents/MacOS/Solarit" 2>&1 | tee "$RUNNER_TEMP/smoke.log" || true
+          grep -q "SMOKE RESULT pass" "$RUNNER_TEMP/smoke.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-mac
+          path: ${{ runner.temp }}/solarit-mac.png
+          if-no-files-found: ignore
+      - name: An Release anhängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist-eb/Solarit-mac-*.zip --clobber
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bauen (AppImage)
+        run: npm run dist:linux
+      - name: Rauchtest (virtueller Bildschirm)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgbm1 libasound2 > /dev/null
+          APPIMAGE=$(ls dist-eb/Solarit-linux-x86_64-*.AppImage)
+          chmod +x "$APPIMAGE"
+          sed "s#__TESTS__#$GITHUB_WORKSPACE/tests#g" tests/smoke-eval.js > "$RUNNER_TEMP/eval.js"
+          export SOLARIT_SCREENSHOT="$RUNNER_TEMP/solarit-linux.png" SOLARIT_PROFILE="$RUNNER_TEMP/profile" \
+                 SOLARIT_EVAL_FILE="$RUNNER_TEMP/eval.js" SOLARIT_DELAY=2500 SOLARIT_WAIT=2500
+          xvfb-run -a -s "-screen 0 1440x900x24" "$APPIMAGE" --appimage-extract-and-run --no-sandbox 2>&1 | tee "$RUNNER_TEMP/smoke.log" || true
+          grep -q "SMOKE RESULT pass" "$RUNNER_TEMP/smoke.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-linux
+          path: ${{ runner.temp }}/solarit-linux.png
+          if-no-files-found: ignore
+      - name: An Release anhängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist-eb/Solarit-linux-x86_64-*.AppImage --clobber
