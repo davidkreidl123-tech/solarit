@@ -21,7 +21,7 @@ $app = "$out\resources\app"
 New-Item -ItemType Directory -Force "$app\node_modules\jszip\dist" | Out-Null
 [ordered]@{ name = 'solarit'; productName = 'Solarit'; version = $ver; main = 'main.js'; solarit = $pkg.solarit } |
   ConvertTo-Json -Depth 5 | Set-Content -Encoding ascii "$app\package.json"
-Copy-Item "$root\main.js", "$root\preload.js", "$root\updater.js" $app
+Copy-Item "$root\main.js", "$root\preload.js", "$root\updater.js", "$root\agent-bridge.js" $app
 Copy-Item "$root\renderer", "$root\assets" $app -Recurse
 Copy-Item "$root\node_modules\jszip\dist\jszip.min.js" "$app\node_modules\jszip\dist\"
 

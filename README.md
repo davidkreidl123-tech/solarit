@@ -39,6 +39,20 @@ Startet Solarit nicht, steht der Grund in `%APPDATA%\solarit\startup.log`.
 
 **Nicht unterstützt:** das alte Binärformat `.doc` (Word 97–2003) und passwortgeschützte Dateien.
 
+## Claude-Plugin: Claude arbeitet direkt in Solarit
+Mit dem Plugin kann Claude (Claude Code / Claude-Desktop-App) im laufenden Solarit arbeiten – Word-Dokumente öffnen, lesen, umschreiben, Absätze einfügen/löschen, formatieren und als PDF exportieren.
+Du siehst jede Änderung live, Autosave speichert sie, und Strg+Z macht sie rückgängig.
+
+**Installieren** (in Claude Code eingeben):
+```
+/plugin marketplace add davidkreidl123-tech/solarit
+/plugin install solarit@solarit
+```
+Voraussetzungen: Solarit ist installiert und [Node.js](https://nodejs.org) ist vorhanden. Läuft Solarit nicht, startet das Plugin es selbst.
+
+**Sicherheit:** Solarit öffnet dafür nur eine lokale Schnittstelle (127.0.0.1, zufälliger Port, geheimer Schlüssel in
+`%APPDATA%\solarit\agent-bridge.json`). Abschalten: Einstellungen → „Claude-Zugriff“.
+
 ## Entwickeln
 ```powershell
 npm install

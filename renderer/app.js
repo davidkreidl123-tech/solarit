@@ -4,6 +4,7 @@
 import { DocxModel, W, kids, kid, attr, isW } from './docx-model.js';
 import { Editor } from './editor.js';
 import { hydrateIcons, icon } from './icons.js';
+import { installAgent } from './agent.js';
 
 const api = window.solarit;
 const $ = (s) => document.querySelector(s);
@@ -346,14 +347,20 @@ async function saveAs(d = S.active) {
     const bytes = await d.model.save();
     await api.writeFile(target, bytes);
   } catch (e) { toast(`Speichern fehlgeschlagen: ${e.message}`, 'err'); return false; }
+  adoptPath(d, target);
+  toast(`Gespeichert als ${d.name}`);
+  return true;
+}
+/** Dokument gehört ab jetzt zu dieser Datei (nach „Speichern unter“) */
+function adoptPath(d, target) {
+  clearTimeout(d.saveTimer);
   Object.assign(d, { path: target, name: target.split(/[\\/]/).pop(), readOnly: false, isNew: false, dirty: false, dirtySince: 0, lastSaved: new Date(), backupPromise: Promise.resolve(), error: false });
   d.editor.setReadOnly(S.readMode);
   addRecent(target);
-  api.setTitle(`${d.name} – Solarit`);
+  if (d === S.active) api.setTitle(`${d.name} – Solarit`);
   refreshSync();
+  renderTabs();
   persistSession();
-  toast(`Gespeichert als ${d.name}`);
-  return true;
 }
 
 // ------------------------------------------------------------ Format-Zustand im Menüband
@@ -601,7 +608,7 @@ window.addEventListener('blur', applyAnim);
 function openSettings() {
   const s = S.settings;
   $('#optAutosave').checked = s.autosave; $('#optDelay').value = s.delay; $('#optDelayLabel').textContent = `${s.delay}s`;
-  $('#optBackup').checked = s.backup; $('#optSpell').checked = s.spell; $('#optAnim').checked = s.anim;
+  $('#optBackup').checked = s.backup; $('#optSpell').checked = s.spell; $('#optAnim').checked = s.anim; $('#optAgent').checked = s.agentBridge !== false;
   updateSaveDirLabel();
   $('#settings').hidden = false;
 }
@@ -609,6 +616,7 @@ $('#optAutosave').onchange = (e) => { S.settings.autosave = e.target.checked; pe
 $('#optDelay').oninput = (e) => { S.settings.delay = +e.target.value; $('#optDelayLabel').textContent = `${S.settings.delay}s`; persistSettings(); };
 $('#optBackup').onchange = (e) => { S.settings.backup = e.target.checked; persistSettings(); };
 $('#optSpell').onchange = (e) => { S.settings.spell = e.target.checked; S.docs.forEach((d) => { d.body.spellcheck = S.settings.spell; }); persistSettings(); };
+$('#optAgent').onchange = async (e) => { S.settings.agentBridge = e.target.checked; persistSettings(); await api.agentBridge(e.target.checked); };
 $('#optAnim').onchange = (e) => { S.settings.anim = e.target.checked; applyAnim(); persistSettings(); };
 $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
 
@@ -836,6 +844,12 @@ api.onOpenPath((p) => openPath(p));
   const pending = await api.getPendingFile();
   if (pending) openPath(pending);
 })();
+
+// Claude-Plugin
+installAgent({
+  S, toast, openPath, newDocument, save, closeDoc, activate, setReadMode, renderTabs, adoptPath, standaloneHtml,
+  showSearch(term) { $('#searchbar').hidden = false; $('#searchInput').value = term; runSearch(term); },
+});
 
 window.__solaritApi = { openPath, newDocument, save, saveAs, closeDoc, activate, exportPdf, printDoc, docInfo, setReadMode, runSearch, setZoom, CMD };
 void kid; void isW;

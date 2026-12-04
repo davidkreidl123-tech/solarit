@@ -1,0 +1,14 @@
+{
+  "name": "solarit",
+  "owner": { "name": "davidkreidl123-tech" },
+  "metadata": { "description": "Claude-Plugin für Solarit (Word-Editor mit Autosave)" },
+  "plugins": [
+    {
+      "name": "solarit",
+      "source": "./claude-plugin",
+      "description": "Claude arbeitet direkt in Solarit: Word-Dokumente öffnen, lesen, bearbeiten, formatieren, als PDF exportieren.",
+      "version": "1.0.0",
+      "category": "productivity"
+    }
+  ]
+}

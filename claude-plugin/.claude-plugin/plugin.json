@@ -1,0 +1,16 @@
+{
+  "name": "solarit",
+  "version": "1.0.0",
+  "description": "Claude arbeitet direkt in Solarit: Word-Dokumente öffnen, lesen, umschreiben, formatieren und als PDF exportieren – live sichtbar, mit Autosave und Rückgängig.",
+  "author": { "name": "davidkreidl123-tech" },
+  "homepage": "https://github.com/davidkreidl123-tech/solarit",
+  "repository": "https://github.com/davidkreidl123-tech/solarit",
+  "license": "MIT",
+  "keywords": ["word", "docx", "editor", "solarit"],
+  "mcpServers": {
+    "solarit": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/mcp.js"]
+    }
+  }
+}

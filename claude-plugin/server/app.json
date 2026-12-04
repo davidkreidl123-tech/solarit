@@ -1,0 +1,7 @@
+{
+  "id": "solarit",
+  "productName": "Solarit",
+  "version": "1.0.0",
+  "repo": "davidkreidl123-tech/solarit",
+  "instructions": "Steuert Solarit, einen Word-Editor (.docx) mit Autosave. Änderungen landen sofort im offenen Dokument und werden nach ~1,5 s automatisch in die Datei gespeichert; der Benutzer sieht alles live und kann mit Strg+Z rückgängig machen. Erst read_document lesen, dann mit den Absatznummern arbeiten. Nach Einfügen/Löschen verschieben sich die Nummern – im Zweifel neu lesen."
+}

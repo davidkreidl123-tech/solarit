@@ -29,5 +29,6 @@ contextBridge.exposeInMainWorld('solarit', {
   downloadUpdate: () => ipcRenderer.invoke('update-download'),
   installUpdate: () => ipcRenderer.invoke('update-install'),
   onUpdateStatus: (cb) => ipcRenderer.on('update-status', (_e, s) => cb(s)),
+  agentBridge: (on) => ipcRenderer.invoke('agent-bridge', on),
   testKeys: (steps) => ipcRenderer.invoke('test-keys', steps), // wirkt nur im Testmodus
 });
